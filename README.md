@@ -102,9 +102,21 @@ Two scripts handle everything. Run them in order.
 | | URL |
 |-|-----|
 | App (Frontend) | http://localhost:3000 |
+| **Login page (default landing)** | **http://localhost:3000/login** |
 | API | http://localhost:8000 |
 | **Interactive API Docs (Swagger)** | **http://localhost:8000/docs** |
 | ReDoc | http://localhost:8000/redoc |
+
+### Default login credentials
+
+The frontend requires a login. Use the built-in admin account:
+
+| Field | Value |
+|-------|-------|
+| Username | `admin` |
+| Password | `admin` |
+
+> These credentials are hardcoded in the frontend for demo purposes. All pages (dashboard, books, members, loans) redirect to `/login` automatically if you are not signed in.
 
 ---
 
@@ -126,8 +138,11 @@ docker-compose up --build
 | Service | URL |
 |---------|-----|
 | Frontend | http://localhost:3000 |
+| **Login page (default landing)** | **http://localhost:3000/login** |
 | Backend API | http://localhost:8000 |
 | Swagger UI | http://localhost:8000/docs |
+
+> Default login: username `admin`, password `admin`.
 
 ### Stop
 
@@ -205,6 +220,9 @@ npm run dev
 ```
 
 Frontend running at: **http://localhost:3000**
+
+> The app will redirect you to **http://localhost:3000/login** on first load.  
+> Sign in with **username: `admin`** and **password: `admin`**.
 
 ---
 
