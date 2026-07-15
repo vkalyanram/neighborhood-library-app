@@ -255,11 +255,11 @@ Tests use an isolated SQLite database — no PostgreSQL needed to run them.
 
 ---
 
-
-
 ## How to Test the Service
 
-### Option A — Swagger UI (easiest)  
+### Option A — Swagger UI (easiest)
+
+Open **http://localhost:8000/docs** in your browser.
 Every endpoint is listed with a "Try it out" button — no curl or Postman needed.
 
 ### Option B — Demo Script
