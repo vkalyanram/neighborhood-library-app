@@ -13,13 +13,14 @@ A full-stack library management system built for the take-home test.
 3. [Quick Start — Scripts (Recommended)](#quick-start--scripts-recommended)
 4. [Quick Start — Docker](#quick-start--docker)
 5. [Manual Setup (Step by Step)](#manual-setup-step-by-step)
-6. [How to Test the Service](#how-to-test-the-service)
-7. [REST API Reference](#rest-api-reference)
-8. [Validation & Error Handling](#validation--error-handling)
-9. [Database Schema](#database-schema)
-10. [Architecture & Design Decisions](#architecture--design-decisions)
-11. [Project Structure](#project-structure)
-12. [Git Submission](#git-submission)
+6. [How to Run Tests](#how-to-run-tests)
+7. [How to Test the Service](#how-to-test-the-service)
+8. [REST API Reference](#rest-api-reference)
+9. [Validation & Error Handling](#validation--error-handling)
+10. [Database Schema](#database-schema)
+11. [Architecture & Design Decisions](#architecture--design-decisions)
+12. [Project Structure](#project-structure)
+13. [Git Submission](#git-submission)
 
 ---
 
@@ -44,6 +45,17 @@ Everything from the PDF is implemented:
 | React / Next.js frontend | ✅ |
 | Sample client calls | ✅ `scripts/demo.sh` + curl examples below |
 | Docker setup | ✅ `docker-compose up --build` |
+| Service layer separating business logic from routes | ✅ `app/services/` |
+| Application logging | ✅ `app/logger.py` — structured stdout logging |
+| Global error handling | ✅ `@app.exception_handler(Exception)` in `main.py` |
+| Backend tests | ✅ 62 passing tests in `backend/tests/` |
+| Frontend custom form validation | ✅ Client-side validators with inline field errors |
+| Frontend reusable DataTable with pagination | ✅ `components/DataTable.tsx` |
+| Frontend reusable FormDialog | ✅ `components/FormDialog.tsx` |
+| Frontend Toast notifications (replaces alert) | ✅ `components/Toast.tsx` |
+| Frontend ConfirmDialog (replaces confirm) | ✅ `components/ConfirmDialog.tsx` |
+| Frontend Error Boundary | ✅ `components/ErrorBoundary.tsx` |
+| Centralised API endpoint constants | ✅ `lib/constants.ts` |
 
 ---
 
@@ -226,11 +238,28 @@ Frontend running at: **http://localhost:3000**
 
 ---
 
+## How to Run Tests
+
+```bash
+cd backend
+
+# Activate virtual environment first
+source venv/bin/activate        # macOS / Linux
+venv\Scripts\activate.bat       # Windows
+
+# Run all 62 tests
+python -m pytest tests/ -v
+```
+
+Tests use an isolated SQLite database — no PostgreSQL needed to run them.
+
+---
+
+
+
 ## How to Test the Service
 
-### Option A — Swagger UI (easiest)
-
-Open **http://localhost:8000/docs** in your browser.  
+### Option A — Swagger UI (easiest)  
 Every endpoint is listed with a "Try it out" button — no curl or Postman needed.
 
 ### Option B — Demo Script
@@ -379,6 +408,10 @@ curl "http://localhost:8000/books?search=gatsby"
 
 **FastAPI** — chosen for automatic Swagger/OpenAPI docs at `/docs`, Pydantic v2 integration for validation, and clean router organisation.
 
+**Service layer (`app/services/`)** — business logic is separated from HTTP route handlers. Routers only parse requests and return responses. All DB queries, business rules, and error raising live in `book_service.py`, `member_service.py`, and `loan_service.py`. This makes the logic independently testable and easy to extend.
+
+**Structured logging (`app/logger.py`)** — a single `configure_logging()` call at startup sets up stdout logging with timestamps and module names. Every service logs `INFO` on successful operations and `WARNING` on rejections (duplicate ISBN, no copies, etc.). The global `@app.exception_handler(Exception)` in `main.py` catches any unhandled error, logs the full traceback server-side, and returns a safe `500 JSON` — no internal details leaked to clients.
+
 **SQLAlchemy + Alembic** — ORM for type-safe DB access. Alembic manages versioned migrations — the schema is reproducible on any machine with `alembic upgrade head`.
 
 **PostgreSQL constraints** — `available_copies` is protected by DB-level `CHECK` constraints so it can never go negative or exceed `total_copies`, even with direct SQL access.
@@ -389,6 +422,14 @@ curl "http://localhost:8000/books?search=gatsby"
 
 **`updated_at` PostgreSQL trigger** — a `BEFORE UPDATE` trigger keeps `updated_at` accurate even for raw SQL updates, not just ORM operations.
 
+**Frontend component architecture** — reusable components replace all browser-native UI:
+- `DataTable` — shared table with server-side pagination across all list views
+- `FormDialog` — shared modal wrapper for all Create/Edit forms (Escape key, focus trap, error banner)
+- `Toast` — replaces `window.alert()` with success/error/info notifications
+- `ConfirmDialog` — replaces `window.confirm()` with a Promise-based modal
+- `ErrorBoundary` — catches render errors app-wide with a recoverable UI
+- `lib/constants.ts` — all API endpoint paths centralised, no hardcoded strings in components
+
 ---
 
 ## Project Structure
@@ -397,15 +438,25 @@ curl "http://localhost:8000/books?search=gatsby"
 numino/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py          # FastAPI app entry point, CORS
+│   │   ├── main.py          # FastAPI app, CORS, global error handler, lifespan logging
 │   │   ├── config.py        # Settings loaded from .env
 │   │   ├── database.py      # SQLAlchemy engine and session
+│   │   ├── logger.py        # Centralised logging configuration
 │   │   ├── models.py        # ORM models: Book, Member, Loan
 │   │   ├── schemas.py       # Pydantic request/response + validators
-│   │   └── routers/
-│   │       ├── books.py     # CRUD + search
-│   │       ├── members.py   # CRUD + search + loan history
-│   │       └── loans.py     # Borrow, return, filter by active/overdue
+│   │   ├── routers/         # Thin HTTP handlers — no business logic
+│   │   │   ├── books.py
+│   │   │   ├── members.py
+│   │   │   └── loans.py
+│   │   └── services/        # Business logic layer
+│   │       ├── book_service.py
+│   │       ├── member_service.py
+│   │       └── loan_service.py
+│   ├── tests/               # 62 pytest tests (SQLite, no Postgres needed)
+│   │   ├── conftest.py      # Fixtures: client, sample_book, sample_member, sample_loan
+│   │   ├── test_books.py    # 21 tests
+│   │   ├── test_members.py  # 22 tests
+│   │   └── test_loans.py    # 19 tests
 │   ├── alembic/versions/
 │   │   └── 001_initial_schema.py   # DB migration with triggers
 │   ├── requirements.txt
@@ -415,11 +466,21 @@ numino/
 │   └── src/
 │       ├── app/
 │       │   ├── page.tsx           # Dashboard — live stats
-│       │   ├── books/page.tsx     # Books CRUD + search
-│       │   ├── members/page.tsx   # Members CRUD + search
-│       │   └── loans/page.tsx     # Borrow, return, filter tabs
-│       ├── components/Navbar.tsx  # Active-link navigation
-│       └── lib/api.ts             # Typed Axios API client
+│       │   ├── books/page.tsx     # Books CRUD + search + pagination
+│       │   ├── members/page.tsx   # Members CRUD + search + pagination
+│       │   └── loans/page.tsx     # Borrow, return, filter tabs + pagination
+│       ├── components/
+│       │   ├── Navbar.tsx         # Active-link navigation
+│       │   ├── AuthGuard.tsx      # Route protection
+│       │   ├── DataTable.tsx      # Reusable table with pagination
+│       │   ├── FormDialog.tsx     # Reusable Create/Edit modal wrapper
+│       │   ├── Toast.tsx          # Toast notification system
+│       │   ├── ConfirmDialog.tsx  # Async confirm modal (replaces window.confirm)
+│       │   └── ErrorBoundary.tsx  # App-level error boundary
+│       └── lib/
+│           ├── api.ts             # Typed Axios API client
+│           ├── auth.tsx           # Auth context + login/logout
+│           └── constants.ts       # Centralised API endpoint paths + pagination defaults
 ├── scripts/
 │   ├── setup.bat / setup.sh  # First-time setup (Windows / Mac+Linux)
 │   ├── run.bat   / run.sh    # Start both servers (Windows / Mac+Linux)
