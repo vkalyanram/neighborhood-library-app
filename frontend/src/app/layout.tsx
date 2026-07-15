@@ -4,6 +4,7 @@ import "./globals.css";
 import Providers from "./providers";
 import Navbar from "@/components/Navbar";
 import AuthGuard from "@/components/AuthGuard";
+import ErrorBoundary from "@/components/ErrorBoundary";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -25,7 +26,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <AuthGuard>
             <Navbar />
-            <main className="max-w-6xl mx-auto px-4 py-8">{children}</main>
+            <main className="max-w-6xl mx-auto px-4 py-8">
+              <ErrorBoundary>
+                {children}
+              </ErrorBoundary>
+            </main>
           </AuthGuard>
         </Providers>
       </body>
