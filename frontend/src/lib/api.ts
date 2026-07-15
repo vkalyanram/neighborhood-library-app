@@ -1,4 +1,5 @@
 import axios from "axios";
+import { API_ENDPOINTS } from "./constants";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -45,43 +46,64 @@ export interface Loan {
   member: Member;
 }
 
+export interface PaginatedParams {
+  skip?: number;
+  limit?: number;
+}
+
 // ── Book API ───────────────────────────────────────────────────────────────
 
 export const booksApi = {
-  list: (search?: string) =>
-    api.get<Book[]>("/books", { params: { search, limit: 100 } }).then((r) => r.data),
-  get: (id: number) => api.get<Book>(`/books/${id}`).then((r) => r.data),
+  list: (search?: string, params?: PaginatedParams) =>
+    api
+      .get<Book[]>(API_ENDPOINTS.BOOKS, {
+        params: { search, ...params },
+      })
+      .then((r) => r.data),
+  get: (id: number) =>
+    api.get<Book>(API_ENDPOINTS.BOOK(id)).then((r) => r.data),
   create: (data: Omit<Book, "id" | "available_copies" | "created_at" | "updated_at">) =>
-    api.post<Book>("/books", data).then((r) => r.data),
+    api.post<Book>(API_ENDPOINTS.BOOKS, data).then((r) => r.data),
   update: (id: number, data: Partial<Book>) =>
-    api.put<Book>(`/books/${id}`, data).then((r) => r.data),
-  delete: (id: number) => api.delete(`/books/${id}`).then((r) => r.data),
+    api.put<Book>(API_ENDPOINTS.BOOK(id), data).then((r) => r.data),
+  delete: (id: number) =>
+    api.delete(API_ENDPOINTS.BOOK(id)).then((r) => r.data),
 };
 
 // ── Member API ─────────────────────────────────────────────────────────────
 
 export const membersApi = {
-  list: (search?: string) =>
-    api.get<Member[]>("/members", { params: { search, limit: 100 } }).then((r) => r.data),
-  get: (id: number) => api.get<Member>(`/members/${id}`).then((r) => r.data),
+  list: (search?: string, params?: PaginatedParams) =>
+    api
+      .get<Member[]>(API_ENDPOINTS.MEMBERS, {
+        params: { search, ...params },
+      })
+      .then((r) => r.data),
+  get: (id: number) =>
+    api.get<Member>(API_ENDPOINTS.MEMBER(id)).then((r) => r.data),
   create: (data: Omit<Member, "id" | "is_active" | "created_at" | "updated_at">) =>
-    api.post<Member>("/members", data).then((r) => r.data),
+    api.post<Member>(API_ENDPOINTS.MEMBERS, data).then((r) => r.data),
   update: (id: number, data: Partial<Member>) =>
-    api.put<Member>(`/members/${id}`, data).then((r) => r.data),
-  delete: (id: number) => api.delete(`/members/${id}`).then((r) => r.data),
+    api.put<Member>(API_ENDPOINTS.MEMBER(id), data).then((r) => r.data),
+  delete: (id: number) =>
+    api.delete(API_ENDPOINTS.MEMBER(id)).then((r) => r.data),
   loans: (id: number, activeOnly = false) =>
     api
-      .get<Loan[]>(`/members/${id}/loans`, { params: { active_only: activeOnly } })
+      .get<Loan[]>(API_ENDPOINTS.MEMBER_LOANS(id), {
+        params: { active_only: activeOnly },
+      })
       .then((r) => r.data),
 };
 
 // ── Loan API ───────────────────────────────────────────────────────────────
 
 export const loansApi = {
-  list: (params?: { active_only?: boolean; overdue_only?: boolean }) =>
-    api.get<Loan[]>("/loans", { params: { ...params, limit: 100 } }).then((r) => r.data),
+  list: (params?: { active_only?: boolean; overdue_only?: boolean } & PaginatedParams) =>
+    api
+      .get<Loan[]>(API_ENDPOINTS.LOANS, { params: { limit: 100, ...params } })
+      .then((r) => r.data),
   borrow: (data: { book_id: number; member_id: number; due_date: string }) =>
-    api.post<Loan>("/loans/borrow", data).then((r) => r.data),
+    api.post<Loan>(API_ENDPOINTS.LOANS_BORROW, data).then((r) => r.data),
   returnBook: (loanId: number) =>
-    api.patch<Loan>(`/loans/${loanId}/return`).then((r) => r.data),
+    api.patch<Loan>(API_ENDPOINTS.LOAN_RETURN(loanId)).then((r) => r.data),
 };
